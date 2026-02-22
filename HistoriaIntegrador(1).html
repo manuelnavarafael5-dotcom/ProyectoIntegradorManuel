@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Museo VR — Historia de México</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0a0000; font-family:'Georgia',serif; overflow:hidden; }
+    #splash {
+      position:fixed; inset:0; z-index:9999;
+      background: radial-gradient(ellipse at center, #2a0800 0%, #0a0000 100%);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      color:#f5d98b; text-align:center; padding:2rem;
+    }
+    #splash .eagle { font-size:clamp(5rem,12vw,10rem); animation:float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    #splash h1 {
+      font-size:clamp(2rem,5vw,3.5rem); margin:.5rem 0;
+      text-shadow:0 0 40px #f5a623, 0 0 80px #8b1a00;
+      letter-spacing:.08em;
+    }
+    #splash .sub { font-size:clamp(.9rem,2vw,1.1rem); color:#c8a86b; margin:.5rem 0 2rem; letter-spacing:.15em; }
+    #btn-enter {
+      padding:.9rem 3rem; background:#8b1a00; border:2px solid #f5a623;
+      color:#f5d98b; font-size:1.1rem; font-family:'Georgia',serif;
+      cursor:pointer; letter-spacing:.15em; text-transform:uppercase;
+      border-radius:2px; transition:all .3s;
+    }
+    #btn-enter:hover { background:#f5a623; color:#0a0000; transform:scale(1.05); }
+    #room-name {
+      position:fixed; top:16px; left:50%; transform:translateX(-50%);
+      background:rgba(10,0,0,.9); border:1px solid #f5a623;
+      color:#f5d98b; padding:7px 22px; border-radius:3px;
+      font-size:.95rem; letter-spacing:.06em; z-index:100;
+      display:none; text-align:center; max-width:90vw; white-space:nowrap;
+    }
+    #controls {
+      position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+      background:rgba(10,0,0,.85); border:1px solid #c8a86b;
+      color:#c8a86b; padding:7px 18px; border-radius:3px;
+      font-size:.78rem; z-index:100; display:none; text-align:center;
+    }
+    #minimap {
+      position:fixed; top:60px; right:14px;
+      background:rgba(10,0,0,.9); border:1px solid #c8a86b;
+      color:#f5d98b; padding:10px 14px; border-radius:3px;
+      font-size:.7rem; z-index:100; display:none; line-height:1.9;
+      max-width:220px;
+    }
+    #minimap b { color:#f5a623; display:block; margin-bottom:4px; }
+    /* Panel de botones de navegación */
+    #nav-panel {
+      position:fixed; bottom:80px; left:20px; z-index:200;
+      background:rgba(10,0,0,.9); border:2px solid #f5a623;
+      color:#f5d98b; padding:15px; border-radius:8px;
+      display:none; flex-direction:column; gap:8px; max-width:220px;
+      font-family:'Georgia',serif; box-shadow:0 0 20px rgba(245,166,35,0.3);
+    }
+    #nav-panel h3 { margin:0 0 8px; text-align:center; color:#f5a623; border-bottom:1px solid #c8a86b; padding-bottom:4px; }
+    .nav-btn {
+      background:#2a1000; border:1px solid #c8a86b; color:#f5d98b;
+      padding:8px 12px; text-align:left; cursor:pointer; border-radius:4px;
+      font-size:.9rem; transition:all .2s; width:100%;
+    }
+    .nav-btn:hover { background:#f5a623; color:#0a0000; border-color:#f5d98b; transform:scale(1.02); }
+  </style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="eagle">🦅</div>
+  <h1>MUSEO VIRTUAL<br>HISTORIA DE MÉXICO</h1>
+  <p class="sub">1810 — 1876 · Experiencia VR Inmersiva</p>
+  <button id="btn-enter" onclick="entrar()">⚔ ENTRAR AL MUSEO ⚔</button>
+</div>
+
+<div id="room-name">Sala 1 — Las 4 Etapas de la Independencia</div>
+<div id="controls">🖱 Mira alrededor · WASD / Flechas para moverte · Usa los BOTONES de la izquierda para cambiar de sala</div>
+<div id="minimap">
+  <b>🗺 SALAS DEL MUSEO</b>
+  1. 4 Etapas Independencia<br>
+  2. Logias Yorkinas/Escocesas<br>
+  3. Período Anárquico<br>
+  4. Conservadores vs Liberales<br>
+  5. Primer Imperio<br>
+  6. Constitución de 1824<br>
+  7. Reformas de 1833<br>
+  8. Conflictos Internacionales<br>
+  9. Crisis Económica
+</div>
+<!-- Panel de botones de navegación -->
+<div id="nav-panel">
+  <h3>🗂 IR A SALA:</h3>
+  <button class="nav-btn" onclick="irASala('sala1','Sala 1 — Las 4 Etapas de la Independencia')">1. 4 Etapas Independencia</button>
+  <button class="nav-btn" onclick="irASala('sala2','Sala 2 — Logias Yorkinas y Escocesas')">2. Logias Yorkinas/Escocesas</button>
+  <button class="nav-btn" onclick="irASala('sala3','Sala 3 — Período Anárquico 1821-1855')">3. Período Anárquico</button>
+  <button class="nav-btn" onclick="irASala('sala4','Sala 4 — Conservadores y Liberales')">4. Conservadores vs Liberales</button>
+  <button class="nav-btn" onclick="irASala('sala5','Sala 5 — Primer Imperio de México')">5. Primer Imperio</button>
+  <button class="nav-btn" onclick="irASala('sala6','Sala 6 — Constitución Federal de 1824')">6. Constitución de 1824</button>
+  <button class="nav-btn" onclick="irASala('sala7','Sala 7 — Las Reformas de 1833')">7. Reformas de 1833</button>
+  <button class="nav-btn" onclick="irASala('sala8','Sala 8 — Conflictos Internacionales 1838-1848')">8. Conflictos Internacionales</button>
+  <button class="nav-btn" onclick="irASala('sala9','Sala 9 — Crisis Económica 1810-1876')">9. Crisis Económica</button>
+</div>
+
+<a-scene id="scene" style="display:none" vr-mode-ui="enabled:true" loading-screen="enabled:false"
+  background="color:#000000">
+
+  <!-- CÁMARA GLOBAL ÚNICA (se mueve entre salas) -->
+  <a-entity id="camara-global" position="0 1.6 8">
+    <a-camera id="camara-principal" look-controls="pointerLockEnabled:true" wasd-controls="acceleration:25">
+      <a-cursor color="#f5a623" opacity="0.8" fuse="false" raycaster="objects:.clickable"></a-cursor>
+    </a-camera>
+  </a-entity>
+
+  <!-- ════════ SALA 1: LAS 4 ETAPAS DE LA INDEPENDENCIA ════════ -->
+  <a-entity id="sala1" position="0 0 0">
+    <a-sky color="#1a0500"></a-sky>
+    <a-plane color="#2a1000" rotation="-90 0 0" width="36" height="36" position="0 0 0" roughness="0.9"></a-plane>
+    <a-box color="#3d1500" width="36" height="0.3" depth="0.5" position="0 8 -18"></a-box>
+    <a-box color="#3d1500" width="36" height="0.3" depth="0.5" position="0 8 18"></a-box>
+    <a-cylinder color="#5a2500" radius="0.5" height="8" position="12 4 12" roughness="0.8"></a-cylinder>
+    <a-cylinder color="#5a2500" radius="0.5" height="8" position="-12 4 12" roughness="0.8"></a-cylinder>
+    <a-cylinder color="#5a2500" radius="0.5" height="8" position="12 4 -12" roughness="0.8"></a-cylinder>
+    <a-cylinder color="#5a2500" radius="0.5" height="8" position="-12 4 -12" roughness="0.8"></a-cylinder>
+    <a-light type="ambient" color="#6b2500" intensity="0.7"></a-light>
+    <a-light type="point" color="#f5a623" intensity="1.5" position="0 7 0" distance="30" decay="1"></a-light>
+    <a-light type="point" color="#ff6600" intensity="0.8" position="0 4 -14" distance="20"></a-light>
+    <a-text value="⚔  LAS 4 ETAPAS DE LA INDEPENDENCIA  ⚔"
+      position="0 7.2 -15" align="center" color="#f5d98b" width="20"
+      material="color:#f5a623"></a-text>
+
+    <!-- PANEL NORTE - ETAPA 1 (CORREGIDO) -->
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#f5a623" width="14" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0800" width="13.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="⚡ 1ª ETAPA: INICIO (1810-1811)&#10;&#10;16 Sep 1810: El cura Miguel Hidalgo&#10;da el GRITO DE DOLORES en Guanajuato.&#10;Un ejército de campesinos, indígenas&#10;y mestizos avanzó hacia la capital.&#10;Tomaron el Alhóndiga de Granaditas.&#10;Sin organización militar formal.&#10;Hidalgo fue capturado y ejecutado&#10;el 30 de julio de 1811."
+        align="center" color="#f5d98b" width="12" position="0 0 0.08" wrap-count="50"></a-text>
+    </a-entity>
+
+    <!-- PANEL ESTE - ETAPA 2 (CORREGIDO) -->
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#8b1a00" width="14" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0800" width="13.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="📜 2ª ETAPA: ORGANIZACIÓN (1811-1815)&#10;&#10;José María MORELOS toma el liderazgo.&#10;Ideólogo brillante y estratega militar.&#10;1813: 'Sentimientos de la Nación'&#10;→ primer proyecto de nación.&#10;Convocó el Congreso de Anáhuac.&#10;Constitución de Apatzingán (1814).&#10;Fue capturado y ejecutado&#10;el 22 de diciembre de 1815."
+        align="center" color="#f5d98b" width="12" position="0 0 0.08" wrap-count="50"></a-text>
+    </a-entity>
+
+    <!-- PANEL SUR - ETAPA 3 (CORREGIDO) -->
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#4a1500" width="14" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0800" width="13.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="🏔 3ª ETAPA: RESISTENCIA (1815-1821)&#10;&#10;Tras la muerte de Morelos, el movimiento&#10;se fragmenta en guerrillas aisladas.&#10;Vicente GUERRERO y Guadalupe VICTORIA&#10;mantienen viva la lucha en zonas&#10;montañosas del sur y Veracruz.&#10;El español Francisco Xavier Mina&#10;también luchó por la independencia.&#10;Etapa de desgaste y sobrevivencia."
+        align="center" color="#f5d98b" width="12" position="0 0 0.08" wrap-count="50"></a-text>
+    </a-entity>
+
+    <!-- PANEL OESTE - ETAPA 4 (CORREGIDO) -->
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#1a4a00" width="14" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#0a1a00" width="13.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="🎉 4ª ETAPA: CONSUMACIÓN (1821)&#10;&#10;Agustín de Iturbide y Vicente Guerrero&#10;se unieron: ABRAZO DE ACATEMPAN.&#10;Plan de Iguala: Las Tres Garantías:&#10;  INDEPENDENCIA, RELIGIÓN, UNIÓN&#10;27 Sep 1821: Ejército Trigarante&#10;entra triunfante a la Ciudad de México.&#10;28 Sep: Se firma el ACTA DE&#10;INDEPENDENCIA. ¡México era libre!"
+        align="center" color="#f5d98b" width="12" position="0 0 0.08" wrap-count="50"></a-text>
+    </a-entity>
+
+    <!-- ELEMENTO CENTRAL DECORATIVO -->
+    <a-entity position="0 1.6 0">
+      <a-torus color="#f5a623" radius="2.5" radius-tubular="0.08" rotation="90 0 0"
+        animation="property:rotation; to:90 360 0; loop:true; dur:8000; easing:linear"></a-torus>
+      <a-cylinder color="#5a2500" radius="0.3" height="3" position="0 0 0"></a-cylinder>
+      <a-text value="🦅&#10;1810-1821&#10;INDEPENDENCIA" align="center" color="#f5d98b" width="6" position="0 2.5 0"></a-text>
+    </a-entity>
+  </a-entity>
+  <!-- FIN SALA 1 -->
+
+  <!-- ════════ SALA 2: LOGIAS YORKINAS Y ESCOCESAS ════════ -->
+  <a-entity id="sala2" visible="false" position="0 0 -120">
+    <a-sky color="#020a15"></a-sky>
+    <a-plane color="#05101e" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#1a3a5a" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#1a3a5a" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#1a3a5a" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#1a3a5a" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#0a1a3a" intensity="0.8"></a-light>
+    <a-light type="point" color="#4488ff" intensity="1.2" position="-6 7 0" distance="28"></a-light>
+    <a-light type="point" color="#ff4444" intensity="1.2" position="6 7 0" distance="28"></a-light>
+    <a-text value="⚖  LOGIAS YORKINAS Y ESCOCESAS  ⚖"
+      position="0 7.2 -15" align="center" color="#88ccff" width="20"></a-text>
+
+    <!-- Panel norte: contexto -->
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#334455" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#030d1a" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="🔺 LAS LOGIAS MASÓNICAS EN MÉXICO&#10;&#10;Tras la Independencia (1821), las logias&#10;masónicas dominaron la política mexicana.&#10;Eran sociedades secretas con ideología&#10;y alianzas distintas.&#10;&#10;Su rivalidad no era solo filosófica:&#10;controlaban la prensa, el ejército&#10;y el gobierno. Se convirtieron en&#10;los primeros 'partidos' de México."
+        align="center" color="#ccddff" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Panel este: Yorkina -->
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#004400" width="13" height="7.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="7.3" position="0 0 0"></a-plane>
+      <a-text value="⭐ LOGIA YORKINA (1825)&#10;&#10;Fundada con apoyo del diplomático&#10;estadounidense Joel Poinsett.&#10;&#10;▸ Ideología: LIBERAL y FEDERALISTA&#10;▸ Base social: clase media, burócratas,&#10;  provincias, comerciantes&#10;▸ Patrona: Virgen de GUADALUPE&#10;▸ Periódico: 'El Águila Mexicana'&#10;▸ Líderes: Vicente Guerrero,&#10;  Lorenzo de Zavala&#10;▸ Origen del Partido LIBERAL&#10;▸ Querían un México federal&#10;  al estilo de EE.UU."
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Panel oeste: Escocesa -->
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#440000" width="13" height="7.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#150000" width="12.8" height="7.3" position="0 0 0"></a-plane>
+      <a-text value="⚜ LOGIA ESCOCESA (1813)&#10;&#10;Introducida con tropas españolas&#10;que vinieron a combatir insurgentes.&#10;&#10;▸ Ideología: CONSERVADORA&#10;  y CENTRALISTA&#10;▸ Base social: aristocracia criolla,&#10;  alto clero, militares realistas&#10;▸ Patrona: Virgen del PILAR&#10;▸ Periódico: 'El Sol'&#10;▸ Líderes: Nicolás Bravo,&#10;  Manuel Codorniu&#10;▸ Origen del Partido CONSERVADOR&#10;▸ Querían un México centralizado&#10;  con influencia europea"
+        align="center" color="#ffaaaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Panel sur: conflicto -->
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#555500" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#151500" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="⚔ EL GRAN CONFLICTO MASÓNICO&#10;&#10;1827: Crisis máxima. Yorkinos lanzaron&#10;campaña antiespañola. Descubrieron&#10;conspiración del Padre Arenas para&#10;restaurar el dominio español.&#10;&#10;Los masones usaban la prensa como arma.&#10;&#10;Su rivalidad directamente generó los&#10;dos grandes partidos del siglo XIX:&#10;LIBERALES y CONSERVADORES,&#10;que en décadas siguientes llevarían&#10;a México a guerras civiles."
+        align="center" color="#ffffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Símbolo central -->
+    <a-entity position="0 1.6 0">
+      <a-torus color="#4488ff" radius="2" radius-tubular="0.07" rotation="45 0 0"
+        animation="property:rotation; to:405 0 0; loop:true; dur:6000; easing:linear"></a-torus>
+      <a-torus color="#ff4444" radius="2" radius-tubular="0.07" rotation="-45 0 0"
+        animation="property:rotation; to:-405 0 0; loop:true; dur:6000; easing:linear"></a-torus>
+      <a-text value="⚔&#10;YORK vs&#10;ESCOCIA" align="center" color="#ffffff" width="5" position="0 3 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 3: PERÍODO ANÁRQUICO ════════ -->
+  <a-entity id="sala3" visible="false" position="0 0 -240">
+    <a-sky color="#0f0500"></a-sky>
+    <a-plane color="#1a0800" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#3d1a00" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#3d1a00" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#3d1a00" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#3d1a00" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#3d1500" intensity="0.6"></a-light>
+    <a-light type="point" color="#ff6600" intensity="1.3" position="0 7 0" distance="30"></a-light>
+    <a-text value="💀  EL PERÍODO ANÁRQUICO (1821-1855)  💀"
+      position="0 7.2 -15" align="center" color="#ffaa44" width="22"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#5a2d00" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0800" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="⚡ 34 AÑOS DE CAOS TOTAL&#10;&#10;Entre 1821 y 1855 México tuvo&#10;más de 50 gobiernos distintos.&#10;&#10;Causas del caos:&#10;▸ Lucha entre liberales y&#10;  conservadores por el poder&#10;▸ Golpes de Estado constantes&#10;▸ Falta de experiencia&#10;  en autogobierno&#10;▸ Economía devastada&#10;▸ Amenazas externas&#10;▸ Santa Anna presidió 11 veces"
+        align="center" color="#ffcc88" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#4a0050" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0020" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="👑 1821-1823: PRIMER IMPERIO&#10;&#10;Agustín de Iturbide se coronó&#10;Emperador Agustín I (jul 1822).&#10;Fue derrocado por el Plan de&#10;Casa Mata de Santa Anna.&#10;Abdicó en marzo de 1823.&#10;México se convirtió en república.&#10;Iturbide regresó en 1824&#10;y fue fusilado en Tamaulipas.&#10;&#10;1823-1824: Congreso Constituyente&#10;redacta la nueva Constitución."
+        align="center" color="#ddaaff" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#5a0000" width="13" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0000" width="12.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="⚡ SANTA ANNA: EL SÍMBOLO&#10;DEL PERÍODO ANÁRQUICO&#10;&#10;Presidente 11 veces entre 1833-1855.&#10;Oportunista sin ideología fija.&#10;Apoyaba liberales o conservadores&#10;según su conveniencia.&#10;&#10;Perdió:&#10;▸ Texas (1836)&#10;▸ La guerra con EE.UU. (1847)&#10;▸ La Mesilla (1853, vendida)&#10;&#10;Símbolo de la inestabilidad&#10;y la corrupción del período."
+        align="center" color="#ffaaaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#003300" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="📋 CAMBIOS DE CONSTITUCIÓN&#10;&#10;• 1824: Constitución Federal&#10;  (República Federalista) ✓&#10;• 1836: Siete Leyes Centralistas&#10;  (Conservadores al poder)&#10;• 1843: Bases Orgánicas&#10;  (Centralismo reforzado)&#10;• 1846: Retorno a la de 1824&#10;• 1853: Dictadura de Santa Anna&#10;  (sin constitución alguna)&#10;&#10;Cada cambio = golpe de Estado&#10;Cada golpe = más crisis económica"
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="0 1.6 0">
+      <a-cone color="#ff6600" radius-bottom="1.8" height="3.5" opacity="0.7"
+        animation="property:rotation; to:0 360 0; loop:true; dur:5000; easing:linear"></a-cone>
+      <a-text value="50+&#10;GOBIERNOS&#10;EN 34 AÑOS" align="center" color="#ffaa44" width="5" position="0 3 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 4: CONSERVADORES Y LIBERALES ════════ -->
+  <a-entity id="sala4" visible="false" position="0 0 -360">
+    <a-sky color="#050510"></a-sky>
+    <a-plane color="#0a0a20" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#2a2a55" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#2a2a55" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#2a2a55" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#2a2a55" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#1a1a3a" intensity="0.7"></a-light>
+    <a-light type="point" color="#6644ff" intensity="0.9" position="-6 7 0" distance="25"></a-light>
+    <a-light type="point" color="#ff4422" intensity="0.9" position="6 7 0" distance="25"></a-light>
+    <a-text value="⚖  CONSERVADORES  vs  LIBERALES  ⚖"
+      position="0 7.2 -15" align="center" color="#ccaaff" width="22"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#333366" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#0a0a20" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="⚔ DOS PROYECTOS DE NACIÓN&#10;&#10;Tras la Independencia, México se&#10;dividió en DOS visiones irreconciliables.&#10;&#10;Ambas tenían raíces en las logias:&#10;▸ Logia Escocesa → CONSERVADORES&#10;▸ Logia Yorkina → LIBERALES&#10;&#10;Su enfrentamiento constante provocó:&#10;▸ Inestabilidad política permanente&#10;▸ Guerras civiles&#10;▸ Apertura a invasiones extranjeras&#10;▸ Décadas de pobreza y atraso"
+        align="center" color="#ccccff" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#550000" width="13" height="8" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0000" width="12.8" height="7.8" position="0 0 0"></a-plane>
+      <a-text value="⛪ CONSERVADORES&#10;&#10;GOBIERNO: Centralista&#10;  (o incluso monarquía)&#10;IGLESIA: Pilar del Estado.&#10;  Mantener sus privilegios&#10;  (fueros, propiedades, educación)&#10;EJÉRCITO: Con fueros especiales&#10;EDUCACIÓN: En manos del clero&#10;ECONOMÍA: Proteccionista&#10;MODELO: Europa monárquica&#10;&#10;Líderes: Lucas Alamán,&#10;  Miguel Miramón,&#10;  Félix María Zuloaga&#10;&#10;Apoyaron el Imperio de&#10;Maximiliano (1864-1867)"
+        align="center" color="#ffcccc" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#005500" width="13" height="8" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="7.8" position="0 0 0"></a-plane>
+      <a-text value="🗽 LIBERALES&#10;&#10;GOBIERNO: Federalista.&#10;  República representativa&#10;  democrática&#10;IGLESIA: Separada del Estado.&#10;  Sin privilegios ni fueros&#10;EJÉRCITO: Sin fueros especiales.&#10;  Igualdad ante la ley&#10;EDUCACIÓN: Laica y pública&#10;ECONOMÍA: Libre comercio&#10;MODELO: EE.UU. y Europa liberal&#10;&#10;Líderes: Benito Juárez,&#10;  Valentín Gómez Farías,&#10;  Ignacio Comonfort,&#10;  Melchor Ocampo&#10;&#10;Defendieron la Constitución de 1857"
+        align="center" color="#ccffcc" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#555500" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#151500" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="💥 CONSECUENCIAS HISTÓRICAS&#10;&#10;1858-1861: GUERRA DE REFORMA&#10;  Liberales vs Conservadores&#10;  en guerra civil sangrienta.&#10;  Triunfo liberal con Juárez.&#10;&#10;1862-1867: INTERVENCIÓN FRANCESA&#10;  Los conservadores invitaron&#10;  a Francia para imponer un&#10;  Emperador a México.&#10;&#10;1864-1867: MAXIMILIANO I&#10;  Segundo Imperio Mexicano.&#10;  Fue derrotado y fusilado.&#10;  Juárez restauró la República."
+        align="center" color="#ffffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="0 1.6 0">
+      <a-box color="#cc0000" width="0.3" height="4.5" depth="0.3" position="1 0 0"
+        animation="property:rotation; to:0 360 0; loop:true; dur:8000; easing:linear"></a-box>
+      <a-box color="#00aa00" width="0.3" height="4.5" depth="0.3" position="-1 0 0"
+        animation="property:rotation; to:0 360 0; loop:true; dur:8000; easing:linear"></a-box>
+      <a-text value="⚔ vs ⚔" align="center" color="#ffffff" width="4" position="0 3.5 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 5: PRIMER IMPERIO ════════ -->
+  <a-entity id="sala5" visible="false" position="0 0 -480">
+    <a-sky color="#0f0c00"></a-sky>
+    <a-plane color="#1a1500" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-box color="#2a2200" width="38" height="0.4" depth="38" position="0 9 0"></a-box>
+    <a-cylinder color="#5a4a00" radius="0.6" height="9" position="12 4.5 12"></a-cylinder>
+    <a-cylinder color="#5a4a00" radius="0.6" height="9" position="-12 4.5 12"></a-cylinder>
+    <a-cylinder color="#5a4a00" radius="0.6" height="9" position="12 4.5 -12"></a-cylinder>
+    <a-cylinder color="#5a4a00" radius="0.6" height="9" position="-12 4.5 -12"></a-cylinder>
+    <a-cylinder color="#8b6000" radius="0.8" height="0.4" position="12 9 12"></a-cylinder>
+    <a-cylinder color="#8b6000" radius="0.8" height="0.4" position="-12 9 12"></a-cylinder>
+    <a-cylinder color="#8b6000" radius="0.8" height="0.4" position="12 9 -12"></a-cylinder>
+    <a-cylinder color="#8b6000" radius="0.8" height="0.4" position="-12 9 -12"></a-cylinder>
+    <a-light type="ambient" color="#3a2800" intensity="0.6"></a-light>
+    <a-light type="point" color="#ffdd00" intensity="1.8" position="0 8 0" distance="35"></a-light>
+    <a-light type="point" color="#ff6600" intensity="0.5" position="12 4 -12" distance="20"></a-light>
+    <a-text value="👑  EL PRIMER IMPERIO DE MÉXICO (1821-1823)  👑"
+      position="0 7.2 -15" align="center" color="#ffdd44" width="24"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#6a5000" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a1400" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="👑 AGUSTÍN I: PRIMER EMPERADOR&#10;&#10;Agustín de Iturbide, héroe de la&#10;Independencia, fue proclamado&#10;Emperador el 21 de julio de 1822.&#10;&#10;México fue la ÚNICA nación&#10;latinoamericana en adoptar una&#10;monarquía tras su independencia.&#10;&#10;El Plan de Iguala proponía las&#10;TRES GARANTÍAS:&#10;Independencia · Religión · Unión"
+        align="center" color="#ffeeaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#8b3a00" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0a00" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="🗺 EL GRAN TERRITORIO IMPERIAL&#10;&#10;Bajo Iturbide, México tenía&#10;su MAYOR extensión territorial:&#10;&#10;▸ Todo Centroamérica&#10;▸ Texas, Nuevo México&#10;▸ Alta California&#10;▸ Desde el río Mississippi&#10;  hasta Panamá al sur&#10;&#10;Era uno de los países más&#10;grandes del mundo en 1822.&#10;Más de 4.5 millones de km²."
+        align="center" color="#ffccaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#5a0000" width="13" height="7.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0000" width="12.8" height="7.3" position="0 0 0"></a-plane>
+      <a-text value="💸 LA CAÍDA DEL IMPERIO&#10;&#10;Problemas que destruyeron el Imperio:&#10;▸ Crisis económica grave desde&#10;  la guerra de Independencia&#10;▸ Iturbide disolvió el Congreso&#10;  (octubre 1822) → traición&#10;▸ Ganó muchos enemigos&#10;&#10;1 Feb 1823: Santa Anna&#10;proclama el Plan de Casa Mata&#10;pidiendo restaurar el Congreso.&#10;&#10;19 Mar 1823: Iturbide abdica&#10;y se exilia en Europa.&#10;1824: Regresa a México&#10;y es FUSILADO en Tamaulipas."
+        align="center" color="#ffaaaa" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#004400" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="📅 LÍNEA DE TIEMPO IMPERIAL&#10;&#10;1821: Consumación Independencia&#10;Mayo 1822: Aclamado Emperador&#10;21 Jul 1822: Coronación Agustín I&#10;Oct 1822: Disuelve el Congreso&#10;1 Feb 1823: Plan de Casa Mata&#10;  (Santa Anna, Veracruz)&#10;19 Mar 1823: Abdica al trono&#10;1824: Regresa y es fusilado&#10;&#10;→ El Congreso Constituyente&#10;  redacta la Constitución de 1824&#10;→ República Federal proclamada&#10;→ 1er Presidente: Guadalupe Victoria"
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Trono central -->
+    <a-entity position="0 0 0">
+      <a-box color="#4a3500" width="2.5" height="0.3" depth="3" position="0 0.15 0"></a-box>
+      <a-box color="#5a4000" width="2" height="3.5" depth="1.5" position="0 1.75 -0.75"></a-box>
+      <a-box color="#6a5000" width="2.5" height="0.3" depth="3" position="0 3.65 0"></a-box>
+      <a-cylinder color="#8b6000" radius="0.3" height="0.8" position="0 4.45 0"></a-cylinder>
+      <a-text value="👑&#10;AGUSTÍN I&#10;1822-1823" align="center" color="#ffdd00" width="4" position="0 5.5 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 6: CONSTITUCIÓN DE 1824 ════════ -->
+  <a-entity id="sala6" visible="false" position="0 0 -600">
+    <a-sky color="#000f00"></a-sky>
+    <a-plane color="#001500" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#1a5a1a" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#1a5a1a" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#1a5a1a" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#1a5a1a" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#003300" intensity="0.7"></a-light>
+    <a-light type="point" color="#44ff44" intensity="1.0" position="0 7 0" distance="30"></a-light>
+    <a-light type="point" color="#ffffff" intensity="0.7" position="0 4 0" distance="22"></a-light>
+    <a-text value="📜  CONSTITUCIÓN FEDERAL DE 1824  📜"
+      position="0 7.2 -15" align="center" color="#aaffaa" width="22"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#2a6a2a" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="📜 PRIMERA CONSTITUCIÓN DE MÉXICO&#10;&#10;Promulgada el 4 de octubre de 1824.&#10;Primer documento jurídico del México&#10;independiente. Se basó en:&#10;&#10;▸ Constitución de EE.UU.&#10;  (sistema federal, representación)&#10;▸ Constitución de Cádiz 1812&#10;  (tradición hispánica)&#10;▸ Decreto de Apatzingán 1814&#10;  (legado insurgente)&#10;&#10;Primer Presidente: Guadalupe Victoria&#10;(Período 1825-1829)"
+        align="center" color="#ccffcc" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#1a6a1a" width="13" height="7.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="7.3" position="0 0 0"></a-plane>
+      <a-text value="⚖ PUNTOS FUNDAMENTALES&#10;&#10;▸ REPÚBLICA FEDERAL REPRESENTATIVA&#10;▸ 19 estados + 5 territorios&#10;▸ División de 3 poderes:&#10;  • Ejecutivo (Presidente +&#10;    Vicepresidente, 4 años)&#10;  • Legislativo (Diputados y&#10;    Senadores)&#10;  • Judicial (Suprema Corte)&#10;▸ Catolicismo: religión oficial&#10;  y exclusiva del Estado&#10;▸ Libertad de imprenta&#10;▸ 171 artículos en 7 títulos&#10;▸ Cada estado soberano&#10;  en su gobierno interior"
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#004400" width="13" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="🏛 ESTRUCTURA DE GOBIERNO&#10;&#10;PODER EJECUTIVO:&#10;  Presidente + Vicepresidente&#10;&#10;PODER LEGISLATIVO:&#10;  Cámara de Diputados&#10;  + Senado de la República&#10;&#10;PODER JUDICIAL:&#10;  Suprema Corte de Justicia&#10;  (primera en la historia de México)&#10;&#10;Cada estado elegía su propio:&#10;  • Gobernador&#10;  • Congreso local&#10;  • Constitución estatal"
+        align="center" color="#ccffcc" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#003a00" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001000" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="⚠ LIMITACIONES Y LEGADO&#10;&#10;Limitaciones:&#10;▸ NO garantizaba derechos&#10;  individuales de forma explícita&#10;▸ Mantuvo fueros del clero&#10;  y el ejército (desigualdad)&#10;▸ Solo catolicismo permitido&#10;  (sin libertad de culto)&#10;&#10;Legado histórico ENORME:&#10;▸ Sentó bases del federalismo&#10;▸ Creó instituciones que perduran&#10;▸ Sus principios llegaron hasta&#10;  la Constitución de 1917&#10;  que aún rige a México"
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Libro central giratorio -->
+    <a-entity position="0 0 0">
+      <a-box color="#2a5a2a" width="3.5" height="0.4" depth="4.5" position="0 1.2 0"
+        animation="property:rotation; to:0 360 0; loop:true; dur:12000; easing:linear"></a-box>
+      <a-cylinder color="#1a4a1a" radius="0.1" height="2.5" position="0 0 0"></a-cylinder>
+      <a-text value="📜&#10;CONSTITUCIÓN&#10;FEDERAL 1824" align="center" color="#aaffaa" width="5" position="0 3 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 7: REFORMAS DE 1833 ════════ -->
+  <a-entity id="sala7" visible="false" position="0 0 -720">
+    <a-sky color="#0f0800"></a-sky>
+    <a-plane color="#1a1000" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#4a3000" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#4a3000" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#4a3000" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#4a3000" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#3a2500" intensity="0.7"></a-light>
+    <a-light type="point" color="#ffaa00" intensity="1.3" position="0 7 0" distance="30"></a-light>
+    <a-text value="🔥  LAS REFORMAS DE 1833  🔥"
+      position="0 7.2 -15" align="center" color="#ffcc66" width="20"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#5a3500" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a1000" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="🔥 EL CONTEXTO DE LAS REFORMAS&#10;&#10;En 1833, Santa Anna ganó elecciones&#10;nombrando vicepresidente a&#10;Valentín Gómez Farías, médico liberal.&#10;&#10;Santa Anna 'se enfermó' y se retiró&#10;a su hacienda en Veracruz.&#10;Gómez Farías asumió la presidencia&#10;interina 4 veces.&#10;&#10;Aprovechó el poder para lanzar las&#10;reformas más radicales que México&#10;había visto. La lucha era contra&#10;la Iglesia y el Ejército."
+        align="center" color="#ffeeaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#005a00" width="13" height="8" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="7.8" position="0 0 0"></a-plane>
+      <a-text value="⚡ LAS REFORMAS LIBERALES DE 1833&#10;&#10;✓ Suprimió el cobro del DIEZMO&#10;  (impuesto obligatorio a la Iglesia)&#10;✓ Eliminó monopolio educativo&#10;  de la Iglesia Católica&#10;✓ Cerró la Universidad Pontificia&#10;✓ Creó Dirección Gral de&#10;  Instrucción Pública (educación laica)&#10;✓ Fundó la Biblioteca Nacional&#10;✓ Suspendió órdenes monásticas&#10;✓ Eliminó coacción civil&#10;  en votos religiosos&#10;✓ Libertad de expresión y prensa&#10;✓ Abolió pena de muerte&#10;  por delitos políticos&#10;✓ Secularizó bienes del clero"
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#5a0000" width="13" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0000" width="12.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="⛪ LA REACCIÓN CONSERVADORA&#10;&#10;La Iglesia y el Ejército reaccionaron&#10;furiosos bajo el lema:&#10;'RELIGIÓN Y FUEROS'&#10;&#10;Exigieron a Santa Anna&#10;que regresara a la presidencia.&#10;&#10;Mayo 1834: Santa Anna asumió&#10;la presidencia y ANULÓ&#10;TODAS las reformas liberales.&#10;&#10;Gómez Farías fue al exilio.&#10;&#10;Las reformas fracasaron, pero&#10;sentaron las bases de las&#10;LEYES DE REFORMA de Juárez&#10;dos décadas después."
+        align="center" color="#ffaaaa" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#005555" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001515" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="👤 GÓMEZ FARÍAS:&#10;'PADRE DEL LIBERALISMO MEXICANO'&#10;&#10;• Médico de Guadalajara (1781-1858)&#10;• Precursor de Benito Juárez&#10;• Exiliado múltiples veces&#10;• Creía: 'La instrucción del&#10;  niño es la base de la&#10;  ciudadanía y moral social'&#10;• Modernizó la educación mexicana&#10;• Siempre defendió sus ideales&#10;• En 1868: 'Benemérito de la Patria'&#10;• Sus restos: Rotonda de&#10;  Personas Ilustres&#10;• Su nombre está grabado&#10;  en el Congreso de la Unión"
+        align="center" color="#aaffff" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="0 0 0">
+      <a-octahedron color="#ffaa00" radius="1.8"
+        animation="property:rotation; to:360 360 0; loop:true; dur:6000; easing:linear"></a-octahedron>
+      <a-text value="🔥&#10;PRE-REFORMA&#10;1833" align="center" color="#ffcc44" width="4" position="0 3.5 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 8: CONFLICTOS INTERNACIONALES ════════ -->
+  <a-entity id="sala8" visible="false" position="0 0 -840">
+    <a-sky color="#0f0000"></a-sky>
+    <a-plane color="#1a0000" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#5a0000" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#5a0000" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#5a0000" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#5a0000" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#3a0000" intensity="0.6"></a-light>
+    <a-light type="point" color="#ff2200" intensity="1.5" position="0 7 0" distance="32"></a-light>
+    <a-text value="⚔  CONFLICTOS INTERNACIONALES (1838-1848)  ⚔"
+      position="0 7.2 -15" align="center" color="#ff8888" width="24"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#6a0000" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0000" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="⚠ MÉXICO BAJO ATAQUE EXTRANJERO&#10;&#10;El México joven e inestable sufrió&#10;múltiples agresiones en pocos años:&#10;&#10;1. 1836: REPÚBLICA DE TEXAS&#10;   (colonos anglosajones se rebelaron)&#10;&#10;2. 1838-1839: GUERRA DE LOS PASTELES&#10;   (Primera Intervención Francesa)&#10;&#10;3. 1846-1848: GUERRA CON EE.UU.&#10;   → La mayor catástrofe territorial&#10;   en la historia de México"
+        align="center" color="#ffcccc" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#6a5500" width="13" height="8" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a1500" width="12.8" height="7.8" position="0 0 0"></a-plane>
+      <a-text value="🥐 GUERRA DE LOS PASTELES 1838&#10;(Primera Intervención Francesa)&#10;&#10;Francia exigió 600,000 pesos&#10;por daños a comerciantes franceses.&#10;Entre ellos, el pastelero Remontel&#10;de Tacubaya que pedía $60,000&#10;por pasteles destruidos en motines.&#10;&#10;México se negó a pagar.&#10;16 Abr 1838: Francia ocupa Veracruz.&#10;&#10;Santa Anna perdió una pierna&#10;defendiendo Veracruz (dic 1838).&#10;Usó su pierna como mito político.&#10;&#10;1839: México aceptó pagar.&#10;Francia retiró sus tropas."
+        align="center" color="#ffeeaa" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#5a0000" width="13" height="8.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#1a0000" width="12.8" height="8.3" position="0 0 0"></a-plane>
+      <a-text value="🇺🇸 GUERRA MÉXICO-EE.UU. 1846-48&#10;&#10;ANTECEDENTE: Texas se independizó&#10;en 1836; EE.UU. la anexó en 1845.&#10;México NUNCA reconoció eso.&#10;&#10;1846: Tropas de EE.UU. cruzaron&#10;el río Nueces. México declaró guerra.&#10;&#10;EE.UU. tomó Veracruz (mar 1847)&#10;y avanzó hasta la Ciudad de México.&#10;13 Sep 1847: Caída de Chapultepec.&#10;Los NIÑOS HÉROES murieron&#10;defendiendo el Castillo.&#10;&#10;2 Feb 1848: TRATADO DE&#10;GUADALUPE HIDALGO:&#10;México perdió Texas, California,&#10;Arizona, Nuevo México =&#10;más del 50% de su territorio."
+        align="center" color="#ffaaaa" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#004400" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="📉 CONSECUENCIAS DEVASTADORAS&#10;&#10;México perdió 2.4 millones km²&#10;y recibió solo $15 millones de&#10;pesos como 'compensación'.&#10;&#10;1853: Santa Anna vendió aún más&#10;territorio (La Mesilla) por $7 millones&#10;que gastó en meses.&#10;&#10;Esta humillación catalizó la&#10;REVOLUCIÓN DE AYUTLA (1854)&#10;que expulsó definitivamente&#10;a Santa Anna del poder.&#10;&#10;La derrota demostró que la&#10;desunión interna debilitó&#10;a México ante el mundo."
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Globo de crisis -->
+    <a-entity position="0 1.6 0">
+      <a-sphere color="#cc0000" radius="2.2" opacity="0.25"
+        animation="property:scale; to:1.4 1.4 1.4; dir:alternate; loop:true; dur:2500"></a-sphere>
+      <a-sphere color="#ff4444" radius="0.5" opacity="0.8"
+        animation="property:position; to:0 3 0; dir:alternate; loop:true; dur:2000"></a-sphere>
+      <a-text value="⚔ TERRITORIO PERDIDO:&#10;+50% del país" align="center" color="#ff8888" width="5" position="0 4 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+  <!-- ════════ SALA 9: CRISIS ECONÓMICA ════════ -->
+  <a-entity id="sala9" visible="false" position="0 0 -960">
+    <a-sky color="#050505"></a-sky>
+    <a-plane color="#0a0a0a" rotation="-90 0 0" width="36" height="36" position="0 0 0"></a-plane>
+    <a-cylinder color="#333333" radius="0.5" height="8" position="12 4 12"></a-cylinder>
+    <a-cylinder color="#333333" radius="0.5" height="8" position="-12 4 12"></a-cylinder>
+    <a-cylinder color="#333333" radius="0.5" height="8" position="12 4 -12"></a-cylinder>
+    <a-cylinder color="#333333" radius="0.5" height="8" position="-12 4 -12"></a-cylinder>
+    <a-light type="ambient" color="#222222" intensity="0.8"></a-light>
+    <a-light type="point" color="#aaaaaa" intensity="1.1" position="0 7 0" distance="30"></a-light>
+    <a-light type="point" color="#ffaa44" intensity="0.5" position="8 4 0" distance="20"></a-light>
+    <a-text value="💸  LA CRISIS ECONÓMICA DE MÉXICO (1810-1876)  💸"
+      position="0 7.2 -15" align="center" color="#cccccc" width="26"></a-text>
+
+    <a-entity position="0 3.2 -16.5">
+      <a-plane color="#444444" width="13" height="6.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#0a0a0a" width="12.8" height="6.3" position="0 0 0"></a-plane>
+      <a-text value="💸 UNA ECONOMÍA EN RUINAS&#10;&#10;Al terminar la guerra de Independencia&#10;(1821), México heredó una economía&#10;devastada por 11 años de conflicto:&#10;&#10;▸ Un sexto de la población murió&#10;▸ Deuda externa enorme&#10;▸ Minas destruidas o abandonadas&#10;▸ Producción minera cayó 56%&#10;  entre 1811-1825&#10;▸ Comercio con Europa paralizado&#10;▸ Enfermedades por hacinamiento&#10;▸ Sin capital para reinvertir"
+        align="center" color="#dddddd" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <a-entity position="17 3.2 0" rotation="0 -90 0">
+      <a-plane color="#3a3a3a" width="13" height="7.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#0a0a0a" width="12.8" height="7.3" position="0 0 0"></a-plane>
+      <a-text value="⛏ PROBLEMAS ESTRUCTURALES&#10;&#10;▸ Economía dependiente de minería&#10;  y agricultura (herencia colonial)&#10;▸ Sin mercado interno sólido&#10;▸ Sin infraestructura: pocos&#10;  caminos, sin ferrocarriles&#10;▸ Alta violencia en zonas rurales&#10;▸ Falta de capital extranjero&#10;▸ Deuda impagable&#10;▸ Iglesia acumulaba riquezas&#10;  mientras el Estado quebraba&#10;▸ Empresas en manos de&#10;  grupos privilegiados&#10;▸ Inestabilidad política = cero&#10;  inversión productiva"
+        align="center" color="#cccccc" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="-17 3.2 0" rotation="0 90 0">
+      <a-plane color="#2a2a2a" width="13" height="7.5" position="0 0 -0.05"></a-plane>
+      <a-plane color="#0a0a0a" width="12.8" height="7.3" position="0 0 0"></a-plane>
+      <a-text value="📊 IMPACTO DE LOS CONFLICTOS&#10;&#10;▸ Cada golpe de Estado arruinaba&#10;  el comercio y la inversión&#10;▸ La inestabilidad política impedía&#10;  toda planificación económica&#10;▸ La Guerra con EE.UU. (1848)&#10;  costó los territorios con más&#10;  recursos naturales del norte&#10;▸ En 1900, la producción minera&#10;  de territorios perdidos superaba&#10;  la renta nacional de México&#10;▸ 50 gobiernos en 34 años =&#10;  50 políticas económicas distintas&#10;▸ Ninguna tuvo tiempo de&#10;  generar resultados reales"
+        align="center" color="#cccccc" width="11" position="0 0 0.08" wrap-count="38"></a-text>
+    </a-entity>
+
+    <a-entity position="0 3.2 16.5" rotation="0 180 0">
+      <a-plane color="#1a4a1a" width="13" height="7" position="0 0 -0.05"></a-plane>
+      <a-plane color="#001500" width="12.8" height="6.8" position="0 0 0"></a-plane>
+      <a-text value="🌅 EL CAMINO A LA RECUPERACIÓN&#10;&#10;La recuperación fue lenta y dolorosa.&#10;Solo llegó con estabilidad política:&#10;&#10;▸ Leyes de Reforma (1857-1867):&#10;  Nacionalizaron bienes del clero&#10;  inyectando capital al Estado&#10;▸ Triunfo de Juárez sobre&#10;  Maximiliano (1867)&#10;▸ Llegada de Porfirio Díaz (1876):&#10;  Con paz y orden logró el primer&#10;  crecimiento sostenido del México&#10;  independiente&#10;▸ Construcción de ferrocarriles&#10;▸ Inversión extranjera&#10;&#10;En 1876 comenzó la estabilidad&#10;que el país tanto necesitaba."
+        align="center" color="#aaffaa" width="11" position="0 0 0.08" wrap-count="42"></a-text>
+    </a-entity>
+
+    <!-- Gráfica de barras simbólica -->
+    <a-entity position="0 0 0">
+      <a-box color="#222222" width="0.5" height="1.2" depth="0.4" position="-4 0.6 0"></a-box>
+      <a-box color="#333333" width="0.5" height="0.7" depth="0.4" position="-3 0.35 0"></a-box>
+      <a-box color="#444444" width="0.5" height="1.0" depth="0.4" position="-2 0.5 0"></a-box>
+      <a-box color="#555555" width="0.5" height="1.5" depth="0.4" position="-1 0.75 0"></a-box>
+      <a-box color="#666666" width="0.5" height="2.0" depth="0.4" position="0 1.0 0"></a-box>
+      <a-box color="#888888" width="0.5" height="2.8" depth="0.4" position="1 1.4 0"></a-box>
+      <a-box color="#aaaaaa" width="0.5" height="3.8" depth="0.4" position="2 1.9 0"></a-box>
+      <a-box color="#dddddd" width="0.5" height="5" depth="0.4" position="3 2.5 0"></a-box>
+      <a-box color="#88ff88" width="0.5" height="6.5" depth="0.4" position="4 3.25 0"></a-box>
+      <a-text value="CRISIS → → → RECUPERACIÓN" align="center" color="#888888" width="7" position="0 5 0"></a-text>
+    </a-entity>
+  </a-entity>
+
+</a-scene>
+<script>
+  // ════════════════════════════════════════════════════════════════
+  //  SISTEMA DE NAVEGACIÓN CON UNA SOLA CÁMARA GLOBAL
+  // ════════════════════════════════════════════════════════════════
+  let salaActual = null;
+
+  // Posiciones globales de cada sala (según su atributo position)
+  const posicionesSala = {
+    sala1: { x: 0, y: 0, z: 0 },
+    sala2: { x: 0, y: 0, z: -120 },
+    sala3: { x: 0, y: 0, z: -240 },
+    sala4: { x: 0, y: 0, z: -360 },
+    sala5: { x: 0, y: 0, z: -480 },
+    sala6: { x: 0, y: 0, z: -600 },
+    sala7: { x: 0, y: 0, z: -720 },
+    sala8: { x: 0, y: 0, z: -840 },
+    sala9: { x: 0, y: 0, z: -960 }
+  };
+
+  function entrar() {
+    console.log('Entrando al museo');
+    document.getElementById('splash').style.display = 'none';
+    document.getElementById('scene').style.display = 'block';
+    document.getElementById('room-name').style.display = 'block';
+    document.getElementById('controls').style.display = 'block';
+    document.getElementById('minimap').style.display = 'block';
+    document.getElementById('nav-panel').style.display = 'flex';
+
+    // Ocultar todas las salas
+    for (let i = 1; i <= 9; i++) {
+      const sala = document.getElementById('sala' + i);
+      if (sala) sala.setAttribute('visible', 'false');
+    }
+
+    // Mostrar sala 1
+    const sala1 = document.getElementById('sala1');
+    if (sala1) sala1.setAttribute('visible', 'true');
+    salaActual = 'sala1';
+    document.getElementById('room-name').textContent = 'Sala 1 — Las 4 Etapas de la Independencia';
+
+    // Posicionar la cámara global en la entrada de sala1
+    const camaraGlobal = document.getElementById('camara-global');
+    if (camaraGlobal) {
+      // Entrada de sala1: (0, 1.6, 8) en coordenadas locales, pero sala1 está en (0,0,0)
+      camaraGlobal.setAttribute('position', { x: 0, y: 1.6, z: 8 });
+    }
+  }
+
+  function irASala(destino, nombre) {
+    if (!destino || destino === salaActual) {
+      console.log('Cambio ignorado: mismo destino o nulo');
+      return;
+    }
+    console.log('Cambiando a', destino, '-', nombre);
+
+    // Ocultar sala actual
+    if (salaActual) {
+      const salaAnterior = document.getElementById(salaActual);
+      if (salaAnterior) {
+        salaAnterior.setAttribute('visible', 'false');
+        console.log('Sala oculta:', salaActual);
+      }
+    }
+
+    // Mostrar nueva sala
+    const salaDest = document.getElementById(destino);
+    if (salaDest) {
+      salaDest.setAttribute('visible', 'true');
+      console.log('Sala mostrada:', destino);
+    } else {
+      console.error('ERROR: Sala no encontrada:', destino);
+      return;
+    }
+
+    salaActual = destino;
+    document.getElementById('room-name').textContent = nombre;
+
+    // Calcular posición global de la entrada de la nueva sala
+    const posSala = posicionesSala[destino];
+    if (!posSala) {
+      console.error('No hay posición registrada para', destino);
+      return;
+    }
+
+    // La entrada local es (0, 1.6, 8), sumamos la posición de la sala
+    const x = posSala.x + 0;
+    const y = posSala.y + 1.6;
+    const z = posSala.z + 8;
+
+    // Mover la cámara global
+    const camaraGlobal = document.getElementById('camara-global');
+    if (camaraGlobal) {
+      camaraGlobal.setAttribute('position', { x: x, y: y, z: z });
+      console.log(`Cámara movida a (${x}, ${y}, ${z})`);
+    } else {
+      console.error('No se encontró la cámara global');
+    }
+  }
+
+  // Eliminamos los efectos hover de portales porque ya no hay
+</script>
+</body>
+</html>
